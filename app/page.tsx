@@ -4,13 +4,17 @@ type Change = {task:string,action:string};
 type Snapshot = {catalog:Record<string,string>,tasks:Record<string,string>,version:number};
 const words:Record<string,string> = {create:"创建",finish:"完成",reopen:"重新打开"};
 async function invoke(name:string,args:object={}) {
-  const response = await fetch("/mcp",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
-    jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}
-  })});
-  if (!response.ok) throw Error("读取失败，请确认已登录后重试。");
-  const {result} = await response.json();
-  if (result.isError) throw Error(result.content[0].text);
-  return JSON.parse(result.content[0].text);
+  const request: RequestInit = {credentials:"same-origin", cache:"no-store"};
+  if (name !== "list_tasks") {
+    request.method = "POST";
+    request.headers = {"Content-Type":"application/json"};
+    request.body = JSON.stringify({action:name,args});
+  }
+  const response = await fetch("/api/tasks",request);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null)
+    throw Error(`任务请求失败（HTTP ${response.status}）${data?.error ?? "，请刷新页面重试。"}`);
+  return data;
 }
 export default function Home(){
   const [data,setData]=useState<Snapshot|null>(null);
