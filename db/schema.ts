@@ -5,3 +5,9 @@ export const lab = sqliteTable("lab", {
   revision: integer("revision").notNull(),
   state: text("state").notNull(),
 });
+
+export const planner = sqliteTable("planner", {
+  owner: text("owner").primaryKey(),
+  revision: integer("revision").notNull(),
+  state: text("state").notNull(),
+});

@@ -1,3 +1,21 @@
+# Life Planner
+
+Life Planner 是手机优先的个人目标与日程规划项目。源码包含已验证的阶段 0 跨端同步测试，以及正在本地开发、尚未部署的阶段 1 规划功能。线上测试 Site 仍仅限所有者访问；源码仓库不包含用户任务数据库。
+
+## 项目结构
+
+- `core/planner.mjs`：独立于托管平台的确定性调度算法。
+- `core/planner.test.mjs`：调度算法测试。
+- `app/`：网站页面及 API。
+- `lib/planner-state.mjs`：规划数据状态与操作。
+- `PROJECT_STATUS.md`：已验证结果、待验收事项与开发进度。
+
+## 本地检查
+
+在本目录运行 `node --test core/planner.test.mjs`，验证核心调度算法。网站依赖安装与预览说明见下方的 Sites 模板文档。阶段 1 功能仍需进一步开发和手机真机验收。
+
+## Sites 模板说明
+
 # vinext-starter
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
