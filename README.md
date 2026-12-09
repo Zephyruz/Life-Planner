@@ -4,6 +4,8 @@ Life Planner 是手机优先的个人目标与日程规划项目。源码包含�
 
 ## 项目结构
 
+本地 UI 预览：`/planner` 使用当前登录用户的规划数据；`/planner/demo` 使用独立的浏览器内存演示数据。演示页面的新增、完成和设置仅在本页有效，不写入数据库，刷新后重置。功能核查和当前缺口详见 `PROJECT_STATUS.md`。
+
 - `core/planner.mjs`：独立于托管平台的确定性调度算法。
 - `core/planner.test.mjs`：调度算法测试。
 - `app/`：网站页面及 API。

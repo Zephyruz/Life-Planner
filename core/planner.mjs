@@ -180,10 +180,12 @@ export function fourSeasonsText({ plan, tasks, outcomes = [], showMinutes = true
   for (let index = 0; index < 7; index++) {
     const date = addDays(plan.start, index);
     lines.push("", date + " " + ["周一", "周二", "周三", "周四", "周五", "周六", "周日"][index]);
-    for (const item of plan.allocations.filter(item => item.date === date)) {
+    const dayItems = plan.allocations.filter(item => item.date === date);
+    for (const item of (index >= 5 ? dayItems.slice(0, 3) : dayItems)) {
       const title = byId.get(item.taskId)?.shortTitle ?? byId.get(item.taskId)?.title ?? item.taskId;
       lines.push("□ " + title + (showMinutes ? "（" + item.minutes + "分钟）" : ""));
     }
+    if (index >= 5 && dayItems.length > 3) lines.push(`另有 ${dayItems.length - 3} 项，请在网站查看`);
   }
   return lines.join("\n");
 }

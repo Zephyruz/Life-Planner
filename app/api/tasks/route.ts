@@ -30,8 +30,9 @@ export async function POST(req: Request) {
     return json({ error: "请求来源与站点不一致。" }, 403);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     return json({ error: "需要 JSON 请求。" }, 415);
-  const body = await req.json().catch(() => null);
-  if (!["preview_batch", "confirm_batch", "cancel_batch"].includes(body?.action)
+  const body = await req.json().catch(() => null) as { action?: string; args?: Record<string, unknown> } | null;
+  if (!body || typeof body.action !== "string" ||
+      !["preview_batch", "confirm_batch", "cancel_batch"].includes(body.action)
       || !body.args || typeof body.args !== "object" || Array.isArray(body.args))
     return json({ error: "无效的任务操作。" }, 400);
   return execute(req, body.action, body.args);

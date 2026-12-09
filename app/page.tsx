@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 type Change = {task:string,action:string};
 type Snapshot = {catalog:Record<string,string>,tasks:Record<string,string>,version:number};
 const words:Record<string,string> = {create:"创建",finish:"完成",reopen:"重新打开"};
-async function invoke(name:string,args:object={}) {
+async function invoke<T = Snapshot>(name:string,args:object={}):Promise<T> {
   const request: RequestInit = {credentials:"same-origin", cache:"no-store"};
   if (name !== "list_tasks") {
     request.method = "POST";
@@ -11,10 +11,10 @@ async function invoke(name:string,args:object={}) {
     request.body = JSON.stringify({action:name,args});
   }
   const response = await fetch("/api/tasks",request);
-  const data = await response.json().catch(() => null);
+  const data = await response.json().catch(() => null) as (Snapshot & {error?:string; requestId?:string; changes?:Change[]}) | null;
   if (!response.ok || data === null)
     throw Error(`任务请求失败（HTTP ${response.status}）${data?.error ?? "，请刷新页面重试。"}`);
-  return data;
+  return data as T;
 }
 export default function Home(){
   const [data,setData]=useState<Snapshot|null>(null);
@@ -27,7 +27,7 @@ export default function Home(){
     setBusy(true);setMessage("");
     try{await f();}catch(e){setMessage(e instanceof Error?e.message:"操作失败，请重试。");}finally{setBusy(false);}
   }
-  function preview(changes:Change[]){return run(async()=>{setDraft(await invoke("preview_batch",{requestId:crypto.randomUUID(),changes}));});}
+  function preview(changes:Change[]){return run(async()=>{setDraft(await invoke<{requestId:string,changes:Change[]}>("preview_batch",{requestId:crypto.randomUUID(),changes}));});}
   function decide(confirm:boolean){if(!draft)return;return run(async()=>{
     await invoke(confirm?"confirm_batch":"cancel_batch",{requestId:draft.requestId});
     setDraft(null);setMessage(confirm?"已保存":"已取消");await reload();
