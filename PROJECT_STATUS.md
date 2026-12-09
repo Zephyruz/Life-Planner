@@ -1,5 +1,14 @@
 # Life Planner 项目状态
 
+## 2026-12-09 手机私有测试版已部署
+
+- 经用户本轮授权，Sites 官方流程完成源码同步、检查、打包及私有部署。源码提交 `7015ba92202f255e413502658f3525eda2a28a3e`，作者 Zephyruz。仅推送 Sites 专属仓库，未推送个人 GitHub。
+- 已保存版本 3，部署 `appgdep_6b191f110f7881919d5bbc1d4c231b92` 状态 succeeded，has_mcp=true。地址为 https://life-planner-sync-lab-7m4q.parallel-to-rdj.chatgpt.site ，正式规划 `/planner`，独立演示 `/planner/demo`，根路径仍保留阶段 0 同步测试页。
+- 部署前后访问策略均 custom，仅一名 owner；其他编辑者、外部访问者及授权组为零。无凭据请求线上 `/api/planner` 实测 HTTP 403，未放宽身份认证。
+- 发布前 TypeScript、核心 8 项测试、月度纸本检查和正式构建通过。部署流程新增 planner 表，保留 lab 表；演示数据未导入数据库。
+- 待用户手机真机验收：演示布局与导航；正式规划读取/新建/刷新；阶段 1 普通 ChatGPT 插件工具发现、进度预览确认与网页读回。平台报告 MCP 已发布不等于手机插件端到端已验收。
+- 下方早期条目“尚未提交、推送或部署”描述的是对应开发时点；本节为当前线上状态。本次部署结果记录尚未另建提交。
+
 ## 2026-12-09 界面精简
 
 - 经用户授权先创建本地回退提交 `9aceaba`（Save planner UI redesign before simplification），作者 Zephyruz。没有推送或部署。
