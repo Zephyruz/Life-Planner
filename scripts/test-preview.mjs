@@ -8,7 +8,7 @@ assert.equal((await fetch(origin)).status,200);
 assert.equal((await fetch(origin+'/api/tasks')).status,401);
 assert.equal((await rpc('tools/call',{name:'list_tasks'})).status,401);
 assert.equal((await rpc('tools/call',{},'',{origin:'https://example.invalid'})).status,403);
-assert.equal((await (await rpc('tools/list')).json()).result.tools.length,7);
+assert.equal((await (await rpc('tools/list')).json()).result.tools.length,9);
 const sign=await fetch(origin+'/signin-with-chatgpt?return_to=/',{redirect:'manual'});
 const cookie=sign.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
 assert.ok(cookie,'Local mock sign-in failed');

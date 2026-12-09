@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { call, tools } from "../../lib/lab.mjs";
 import { callPlanner, plannerTools } from "../../lib/planner-chat.mjs";
+import { callCreation, creationTools } from "../../lib/planner-create.mjs";
 
 export async function POST(req: Request) {
   const reply = (body: unknown, status=200) => Response.json(body, { status, headers: {"Cache-Control":"no-store"} });
@@ -14,13 +15,15 @@ export async function POST(req: Request) {
   if (msg.method === "server/discover") return ok({serverInfo:info,supportedVersions:["2026-07-28"],capabilities:{tools:{}}});
   if (msg.method === "initialize") return ok({serverInfo:info,protocolVersion:"2025-03-26",capabilities:{tools:{}}});
   if (msg.method === "notifications/initialized") return new Response(null,{status:202});
-  if (msg.method === "tools/list") return ok({tools: [...tools, ...plannerTools]});
+  if (msg.method === "tools/list") return ok({tools: [...tools, ...plannerTools, ...creationTools]});
   if (msg.method !== "tools/call") return reply({jsonrpc:"2.0",id:msg.id,error:{code:-32601,message:"Method not found"}});
   const user = req.headers.get("oai-authenticated-user-id");
   if (!user) return reply({error:"需要登录"},401);
   try {
     const name = msg.params?.name;
-    const result = plannerTools.some(tool => tool.name === name)
+    const result = creationTools.some(tool => tool.name === name)
+      ? await callCreation(env.DB, user, name, msg.params?.arguments)
+      : plannerTools.some(tool => tool.name === name)
       ? await callPlanner(env.DB, user, name, msg.params?.arguments)
       : await call(env.DB,user,name,msg.params?.arguments);
     return ok({content:[{type:"text",text:JSON.stringify(result)}]});
