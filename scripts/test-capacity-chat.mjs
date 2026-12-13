@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { callPlanner, plannerTools } from '../lib/planner-chat.mjs';
+import { initialState, buildWeek, validateState } from '../lib/planner-state.mjs';
+const sql=new DatabaseSync(':memory:');
+sql.exec('CREATE TABLE planner(owner TEXT PRIMARY KEY,revision INTEGER NOT NULL,state TEXT NOT NULL)');
+const db={prepare(query){const st=sql.prepare(query);return {bind(...v){return {first:()=>st.get(...v),run:()=>({meta:st.run(...v)})};}};}};
+const owner='capacity-test';
+const state=structuredClone(initialState);
+state.tasks=[{id:'t',title:'整理资料',status:'open',remainingMinutes:60,priority:2,dependencies:[]}];
+state.plans=[{start:'2026-12-14',status:'confirmed',allocations:[{taskId:'t',date:'2026-12-14',minutes:60}]}];
+sql.prepare('INSERT INTO planner VALUES(?,1,?)').run(owner,JSON.stringify(state));
+const base={week:'2026-12-14',month:'2026-12',updates:[],summary:'',replanWeek:true};
+const read=()=>callPlanner(db,owner,'planner_read',{week:base.week,month:base.month});
+async function preview(change,id){return callPlanner(db,owner,'planner_preview_progress',{...base,requestId:id,capacity:change});}
+async function confirm(change,id,p){return callPlanner(db,owner,'planner_confirm_progress',{...base,requestId:id,capacity:change,baseRevision:p.baseRevision,token:p.token});}
+assert.equal(plannerTools[1].inputSchema.required.includes('capacity'),false);
+assert.equal(plannerTools[2].inputSchema.required.includes('capacity'),false);
+const change={scope:'week',dailyMinutes:[0,60,0,60,60,120,0],weeklyLimit:180,buffer:0.1};
+const p=await preview(change,'week1');
+assert.equal((await read()).revision,1); // cancelled preview leaves persisted state untouched
+assert.equal(p.changes.capacity.before.dailyMinutes[0],60);
+assert.equal(p.changes.capacity.after.dailyMinutes[0],0);
+await assert.rejects(confirm({...change,weeklyLimit:100},'week1',p),/不匹配/);
+await confirm(change,'week1',p);
+const saved=await read();
+assert.equal(saved.revision,2);
+assert.equal(saved.week.capacitySource,'week_override');
+assert.equal(saved.week.plan.budget,162);
+assert.equal(saved.state.profile.dailyMinutes[0],60);
+assert.equal(saved.state.plans[0].allocations[0].date,'2026-12-15');
+assert.equal(buildWeek(saved.state,'2026-12-21').capacity.dailyMinutes[0],60);
+assert.equal((await confirm(change,'week1',p)).alreadyApplied,true);
+const template={scope:'template',weeklyLimit:300,buffer:0.25};
+const pt=await preview(template,'template1');
+await confirm(template,'template1',pt);
+const changed=await read();
+assert.equal(changed.week.capacity.weeklyLimit,180); // explicit exception retains precedence
+assert.equal(buildWeek(changed.state,'2026-12-21').capacity.weeklyLimit,300);
+const clear={scope:'clear_week'};
+const pc=await preview(clear,'clear1');await confirm(clear,'clear1',pc);
+assert.equal((await read()).week.capacitySource,'template');
+assert.equal((await read()).week.capacity.weeklyLimit,300);
+await assert.rejects(preview({scope:'week',dailyMinutes:[-1,0,0,0,0,0,0]},'bad1'),/容量/);
+await assert.rejects(preview({scope:'week',dailyMinutes:[1441,0,0,0,0,0,0]},'bad2'),/容量/);
+await assert.rejects(preview({scope:'week',buffer:1},'bad3'),/缓冲/);
+await assert.rejects(preview({scope:'clear_week',weeklyLimit:1},'bad4'),/恢复/);
+await assert.rejects(callPlanner(db,owner,'planner_preview_progress',{...base,week:'2026-12-15',requestId:'bad5',capacity:change}),/周一/);
+const zero={scope:'week',dailyMinutes:[0,0,0,0,0,0,0],weeklyLimit:0};
+const pz=await preview(zero,'zero');await confirm(zero,'zero',pz);
+assert.equal((await read()).week.plan.used,0);
+assert.equal((await read()).week.plan.issues.length,1);
+validateState((await read()).state);
+assert.equal((await callPlanner(db,'other','planner_read',{})).revision,0);
+console.log('Capacity chat checks passed: preview/cancel, template inheritance, week isolation, clear, replan, retry, boundaries and user isolation.');

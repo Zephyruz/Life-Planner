@@ -1,5 +1,23 @@
 # Life Planner 项目状态
 
+## 2026-12-13 GPT 可用时间调整（本地完成，尚未发布）
+
+- 扩展现有 `planner_preview_progress` / `planner_confirm_progress` 的可选 capacity 参数，工具总数仍为 9。支持常用模板、指定周临时例外和清除整周例外，包含周一至周日容量、每周总上限和缓冲比例；小时由 GPT 换算为分钟。
+- planner 状态新增可选 weekCapacities，不需要数据库迁移。旧数据默认沿用 profile；周例外按字段覆盖模板，未覆盖字段继续继承。周日期须为周一；每天范围 0–1440 分钟，周上限 0–10080，缓冲为 [0,1)。
+- `planner_read` 与网页、四序及调度共享 buildWeek 的有效容量，读回 capacity 和 capacitySource。容量修改先预览前后值与受影响的确认周；仅在 replanWeek=true 时确认指定周的新安排，其他确认周记录不自动改写。模板变化仍影响未来读取时的候选安排，提案中明确提示。
+- 沿用已有认证、版本条件写入和重复确认保护；旧的无 capacity 进度参数仍可使用。模板、例外、恢复、零容量、跨周隔离、重排、重试、无效输入和用户隔离的内存 SQLite 专项通过；创建批次、核心 8 项、月度纸本与阶段 0 SQLite 回归通过；TypeScript 与生产构建通过。未修改线上个人数据。
+- 新参数尚未提交、推送或部署，普通 ChatGPT 尚不可据此宣称可调容量。发布后需要新对话验证参数发现、预览取消、确认与网页有效容量读回。手机 Chrome 打不开仍待用户提供具体报错，尚未定位，不能以模拟手机视口检查替代真机结论。
+
+## 2026-12-13 原网站入口修复已上线并检查实际页面
+
+- 根因：版本 4 虽包含 `/planner` 及 9 个 MCP 工具，`app/page.tsx` 仍明确渲染阶段 0 的同步测试页。根路径与正式规划入口未统一，不是用户误认，也不能归因于缓存。浏览器登录后在旧根路径实际复现同步测试页。
+- 修复：根 `/` 服务端跳转 `/planner`；旧测试页保留为 `/sync-test`。默认 HTML 标题和 Sites 展示标题改为 Life Planner。认证、数据库、MCP 业务逻辑不变。
+- 官方流程提交 `ba6b4bcc8ce824782953d6dadfd1f5b96c2af63f`（作者 Zephyruz），仅推送 Sites 专属仓库。保存版本 5，部署 `appgdep_6b1eabc3a21081919e036f25ffa3291c` 状态 succeeded、has_mcp=true。未推送个人 GitHub。
+- 不只依据构建：登录后的真实线上浏览器从原根网址进入，实际 URL 变为 `/planner`，标题 Life Planner · 规划，页面包含规划/目标/四序/复盘，没有同步测试标题。线上 Worker 日志对应 `/` 307、`/planner` 200、`/api/planner` 200。
+- 浏览器模拟手机 390px 视口（内容宽 375px）检查页面宽度与视口一致，无横向溢出；实际切换目标、四序周清单、四序月度四象限后返回原网址，确认默认每周规划。只读浏览，没有创建或修改正式个人数据。
+- 线上截图 `outputs/ui/live-entry-mobile-2026-12-13.jpg`。这是线上浏览器手机尺寸检查，不是真实 iOS/Android 设备验收；用户仍需手机打开根网址确认。功能缺口与先前阶段 1 状态仍有效，修复入口不代表所有规划功能已完整验收。
+- 部署后访问策略仍 custom，仅 owner，无外部访问者或授权组。原网址 https://life-planner-sync-lab-7m4q.parallel-to-rdj.chatgpt.site/ 及直接入口 https://life-planner-sync-lab-7m4q.parallel-to-rdj.chatgpt.site/planner 均通往规划系统。本文档的部署结果记录尚未另建提交。
+
 ## 2026-12-09 新聊天插件工具发现验收通过
 
 - 用户在全新普通 ChatGPT 对话选择 Life Planner 后确认可发现 9 个工具。此次工具发现验收通过，旧聊天的 7 工具名单不代表当前新连接结果。
