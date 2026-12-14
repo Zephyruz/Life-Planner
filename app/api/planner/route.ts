@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { initialState, validateState, buildWeek, buildMonth, buildPaper, buildMonthPaper, buildYear } from "../../../lib/planner-state.mjs";
 import { changeTaskLifecycle } from '../../../lib/task-lifecycle.mjs';
+import { changeGoalLifecycle, updateGoal, isGoalArchived } from '../../../lib/goal-lifecycle.mjs';
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,9 @@ export async function POST(req: Request) {
     if (revision !== input.revision) return reply({ error: "规划已在另一设备更新，请刷新" }, 409);
     if (input.action === "addGoal")
       state.goals.push({ id: crypto.randomUUID(), title: input.title?.trim(), status: "open", priority: 2 });
+    else if (input.action === 'updateGoal') updateGoal(state, input);
+    else if (input.action === 'archiveGoal' || input.action === 'restoreGoal')
+      changeGoalLifecycle(state, input.goalId, input.action === 'restoreGoal');
     else if (input.action === "addTask")
       state.tasks.push({ id: crypto.randomUUID(), title: input.title?.trim(), goalId: input.goalId || null,
         status: "open", remainingMinutes: input.remainingMinutes ?? 30,
@@ -67,7 +71,7 @@ export async function POST(req: Request) {
     else if (input.action === "updateTask") {
       const task = state.tasks.find((item: { id: string }) => item.id === input.taskId);
       if (!task) return reply({ error: "任务不存在" }, 404);
-      if (task.status === 'archived') return reply({ error: '请先从回收站恢复任务' }, 400);
+      if (task.status === 'archived' || isGoalArchived(state, task.goalId)) return reply({ error: '请先从回收站恢复目标或任务' }, 400);
       if (input.title !== undefined) task.title = input.title?.trim();
       if (input.goalId !== undefined) task.goalId = input.goalId || null;
       task.remainingMinutes = input.remainingMinutes;
@@ -88,7 +92,7 @@ export async function POST(req: Request) {
         }
       }
       if (!task) return reply({ error: "任务不存在" }, 404);
-      if (task.status === 'archived') return reply({ error: '请先从回收站恢复任务' }, 400);
+      if (task.status === 'archived' || isGoalArchived(state, task.goalId)) return reply({ error: '请先从回收站恢复目标或任务' }, 400);
       task.status = input.done ? "done" : "open";
       task.completedOn = input.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" }) : null;
     } else if (input.action === "setQuadrant") {
