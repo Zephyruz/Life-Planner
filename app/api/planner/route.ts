@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { initialState, validateState, buildWeek, buildMonth, buildPaper, buildMonthPaper, buildYear } from "../../../lib/planner-state.mjs";
+import { changeTaskLifecycle } from '../../../lib/task-lifecycle.mjs';
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +57,17 @@ export async function POST(req: Request) {
       state.tasks.push({ id: crypto.randomUUID(), title: input.title?.trim(), goalId: input.goalId || null,
         status: "open", remainingMinutes: input.remainingMinutes ?? 30,
         priority: 2, dependencies: [], splittable: false });
+    else if (input.action === 'archiveTask' || input.action === 'restoreTask') {
+      if (input.action === 'archiveTask' && !state.tasks.some((task: { id: string }) => task.id === input.taskId) && typeof input.week === 'string') {
+        const instance = buildWeek(state, input.week).tasks.find((task: { id: string; recurrenceId?: string }) => task.id === input.taskId && task.recurrenceId);
+        if (instance) state.tasks.push({ ...instance });
+      }
+      changeTaskLifecycle(state, input.taskId, input.action === 'restoreTask');
+    }
     else if (input.action === "updateTask") {
       const task = state.tasks.find((item: { id: string }) => item.id === input.taskId);
       if (!task) return reply({ error: "任务不存在" }, 404);
+      if (task.status === 'archived') return reply({ error: '请先从回收站恢复任务' }, 400);
       if (input.title !== undefined) task.title = input.title?.trim();
       if (input.goalId !== undefined) task.goalId = input.goalId || null;
       task.remainingMinutes = input.remainingMinutes;
@@ -79,6 +88,7 @@ export async function POST(req: Request) {
         }
       }
       if (!task) return reply({ error: "任务不存在" }, 404);
+      if (task.status === 'archived') return reply({ error: '请先从回收站恢复任务' }, 400);
       task.status = input.done ? "done" : "open";
       task.completedOn = input.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" }) : null;
     } else if (input.action === "setQuadrant") {
