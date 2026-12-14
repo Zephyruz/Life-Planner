@@ -1,5 +1,21 @@
 # Life Planner 项目状态
 
+## 2026-12-14 每日与每周视图区分（本地修改）
+
+- 每日视图新增独立布局，首屏为选中日期、当日任务清单、任务数及总耗时，可前一天/后一天/回今天；本周重点和容量放在任务清单之后并默认折叠。正式入口切换每日时定位今天，独立演示定位样例日。
+- 每周视图默认展示整周七天清单，保留本周重点、容量与七天导航；每日可一键切到整周。四序输出与调度逻辑未改。
+- 独立演示浏览器实测每日只显示 12-08 两项任务，切后一天为 12-09 一项任务，切每周显示七天整周清单；移动尺寸检查无横向溢出。截图 outputs/ui/daily-2026-12-14.jpg。仅浏览演示，无个人数据写入，尚未真机验收。
+- TypeScript 检查及生产构建通过。本轮尚未提交、推送或部署，线上版本仍为 6。
+
+## 2026-12-13 GPT 容量调整已提交并私有部署
+
+- 经用户“提交部署”授权，提交 `3dfb7588473a146f929e5437af0b143be5a841cd`，标题 Add GPT capacity templates and weekly overrides，作者 Zephyruz。官方流程仅推送 Sites 专属仓库，未推送个人 GitHub。
+- 保存版本 6，部署 `appgdep_6b1eb6f6a5f081918b1dc4211275502e` succeeded、has_mcp=true。发布前重新通过 TypeScript、容量专项、批量创建、核心 8 项、月度纸本、阶段 0 SQLite 回归及正式构建。
+- 不仅依据构建：部署后通过正式插件 `planner_read` 读取 2026-12-14 周，实际返回新增 week.capacity 和 capacitySource=template；当前 weeklyLimit=480、buffer=0.2，dailyMinutes=[60,60,60,60,60,120,0]。未修改正式容量或任务记录。
+- 部署后权限复核 custom，仅 owner；授权组、外部访问者、其他编辑者均为零。规划入口仍为 https://life-planner-sync-lab-7m4q.parallel-to-rdj.chatgpt.site/planner 。
+- 容量新增参数仍需在全新普通 ChatGPT 对话进行预览取消、确认、重复确认和网页读回验收；本聊天暴露的进度工具 schema 仍为此前版本，不据站点部署成功推定客户端参数更新成功。工具总数仍为 9，不应以工具数量判断 capacity 参数是否已刷新。
+- 手机 Chrome 访问问题仍未获得具体报错，不标记已修复。本文档部署结果记录暂未另建提交。
+
 ## 2026-12-13 GPT 可用时间调整（本地完成，尚未发布）
 
 - 扩展现有 `planner_preview_progress` / `planner_confirm_progress` 的可选 capacity 参数，工具总数仍为 9。支持常用模板、指定周临时例外和清除整周例外，包含周一至周日容量、每周总上限和缓冲比例；小时由 GPT 换算为分钟。
